@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luticrous | Portfolio</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #0d1117;
+            color: #e6edf3;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        header {
+            padding: 40px 24px;
+            text-align: center;
+            background: linear-gradient(135deg, #161b22, #1c2633);
+            border: 1px solid #30363d;
+            border-radius: 16px;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+            color: #58a6ff;
+            font-size: 2.5rem;
+        }
+
+        header p {
+            margin: 0;
+            color: #b1bac4;
+        }
+
+        .site-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+        }
+
+        .site-nav a {
+            padding: 6px 12px;
+            color: #c9d1d9;
+            border-radius: 6px;
+        }
+
+        .site-nav a:hover {
+            color: #58a6ff;
+            background-color: #21262d;
+            text-decoration: none;
+        }
+
+        section {
+            margin-top: 32px;
+            scroll-margin-top: 20px;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding: 12px 16px;
+            color: #7ee787;
+            background-color: #12251b;
+            border: 1px solid #245c37;
+            border-radius: 10px;
+        }
+
+        .status p {
+            margin: 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            flex-shrink: 0;
+            background-color: #3fb950;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(63, 185, 80, 0.15);
+        }
+
+        .github-profile {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 24px;
+            padding: 24px;
+            color: #e6edf3;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+        }
+
+        .github-sidebar {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .github-avatar {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border: 1px solid #30363d;
+            border-radius: 50%;
+        }
+
+        .github-username {
+            margin: 12px 0;
+            color: #9da7b3;
+            font-size: 1.1rem;
+        }
+
+        .github-profile a {
+            color: #58a6ff;
+            font-weight: normal;
+            text-decoration: none;
+        }
+
+        .github-profile a:hover {
+            text-decoration: underline;
+        }
+
+        .github-activity h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+        }
+
+        .contribution-box {
+            margin: 20px 0;
+            padding: 16px;
+            overflow: hidden;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+        }
+
+        .contribution-graph {
+            display: block;
+            width: 100%;
+            height: auto;
+            filter: invert(0.88) hue-rotate(180deg);
+        }
+
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .skills span {
+            padding: 6px 12px;
+            color: #a5d6ff;
+            background-color: #1c2b3a;
+            border: 1px solid #31506b;
+            border-radius: 999px;
+        }
+
+        article {
+            padding: 20px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        article + article {
+            margin-top: 16px;
+        }
+
+        a {
+            color: #58a6ff;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: #79c0ff;
+            text-decoration: underline;
+        }
+
+        form {
+            display: grid;
+            gap: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            color: #e6edf3;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            font: inherit;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            border-color: #58a6ff;
+            outline: 2px solid rgba(88, 166, 255, 0.25);
+        }
+
+        button {
+            width: fit-content;
+            padding: 10px 16px;
+            color: #ffffff;
+            background-color: #238636;
+            border: 1px solid rgba(240, 246, 252, 0.1);
+            border-radius: 8px;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #2ea043;
+        }
+
+        footer {
+            margin-top: 40px;
+            color: #8b949e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                margin-top: 20px;
+            }
+
+            .github-profile {
+                grid-template-columns: 1fr;
+            }
+
+            .github-sidebar {
+                align-items: center;
+                text-align: center;
+            }
+
+            .github-avatar {
+                width: 140px;
+                height: 140px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Luticrous</h1>
+        <p>Welcome to my portfolio!</p>
+    </header>
+
+    <nav class="site-nav">
+        <a href="#github">GitHub</a>
+        <a href="#skills">Skills</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="status">
+        <span class="status-dot"></span>
+        <p>Currently learning: Python and HTML</p>
+    </div>
+    <section id="about">
+    <h2>About Me</h2>
+    <article>
+        <p>
+            I'm learning to code and building projects with Python, HTML, and CSS.
+            This portfolio is where I share what I make as I improve.
+        </p>
+    </article>
+    </section>
+    <section id="github" class="github-profile">
+        <div class="github-sidebar">
+            <img
+                src="https://github.com/luticrous.png"
+                alt="Luticrous's GitHub profile picture"
+                class="github-avatar"
+            >
+            <p class="github-username">luticrous</p>
+            <a href="https://github.com/luticrous"
+               target="_blank"
+               rel="noopener noreferrer">
+                View GitHub profile
+            </a>
+        </div>
+
+        <div class="github-activity">
+            <h2>Contribution activity</h2>
+            <p>Public activity from my GitHub profile</p>
+
+            <div class="contribution-box">
+                <img
+                    src="https://ghchart.rshah.org/409ba5/luticrous"
+                    alt="GitHub contribution activity for Luticrous"
+                    class="contribution-graph"
+                >
+            </div>
+
+            <a href="https://github.com/luticrous"
+               target="_blank"
+               rel="noopener noreferrer">
+                View all activity on GitHub
+            </a>
+        </div>
+    </section>
+
+    <section id="skills">
+        <h2>Skills I'm Learning</h2>
+        <div class="skills">
+            <span>Python</span>
+            <span>HTML</span>
+            <span>CSS</span>
+        </div>
+    </section>
+
+    <section id="projects">
+        <h2>My Projects</h2>
+        <p>Here are some things I've worked on.</p>
+
+        <article>
+            <h3>File Sorter</h3>
+            <p>A project that sorts files into folders based on their file types.</p>
+            <a href="https://github.com/luticrous/File_Sorter"
+               target="_blank"
+               rel="noopener noreferrer">
+                View on GitHub
+            </a>
+        </article>
+    </section>
+
+    <section id="contact">
+        <h2>Contact Me</h2>
+
+        <form id="contact-form">
+            <label for="message">Your message:</label>
+            <textarea id="message" rows="5" required></textarea>
+            <button type="submit">Open Gmail</button>
+        </form>
+    </section>
+
+    <footer>
+        <p>© 2026 Kaleb Lutz</p>
+    </footer>
+
+    <script>
+        document
+            .getElementById("contact-form")
+            .addEventListener("submit", function (event) {
+                event.preventDefault();
+
+                const message = document.getElementById("message").value;
+                const gmailUrl =
+                    "https://mail.google.com/mail/?view=cm&fs=1" +
+                    "&to=kaleblutz15@gmail.com" +
+                    "&su=" + encodeURIComponent("Message from my portfolio") +
+                    "&body=" + encodeURIComponent(message);
+
+                window.open(gmailUrl, "_blank");
+            });
+    </script>
+</body>
+</html>
+```

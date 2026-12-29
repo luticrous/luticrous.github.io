@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may only talk to GitHub's API, so a saved token can't be sent anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; img-src https://avatars.githubusercontent.com data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>GitHub tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='7' height='7' rx='1.5' fill='%230f4a96'/%3E%3Crect x='9' width='7' height='7' rx='1.5' fill='%23338ced'/%3E%3Crect y='9' width='7' height='7' rx='1.5' fill='%239dc8f7'/%3E%3Crect x='9' y='9' width='7' height='7' rx='1.5' fill='%23257de0'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0b0d10; --card: #12161b; --line: #262d35; --ink: #e6edf3; --muted: #9da7b3;
+  --accent: #338ced; --link: #84b9f3; --warn: #fbb315;
+  --l0: #1c222a; --l1: #0f4a96; --l2: #2370cd; --l3: #519ced; --l4: #b6d5f8;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --other: #5b6570;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 56px; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--link); text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+#avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--l0); }
+.who { flex: 1; min-width: 160px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0; }
+#status { color: var(--muted); font-size: 13px; }
+button, .btn { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-block; }
+button:hover, .btn:hover { border-color: var(--muted); color: var(--ink); text-decoration: none; }
+button.primary { background: #1b64be; border-color: #1b64be; }
+button:disabled { opacity: .55; cursor: default; }
+
+.notice { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--card); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; }
+.notice p { margin: 0; flex: 1; min-width: 220px; }
+.notice.bad { border-left-color: var(--warn); }
+
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 14px; }
+.stats { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.stats dt { color: var(--muted); font-size: 13px; }
+.stats dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.25; }
+.stats dd small { font-size: 14px; font-weight: 400; color: var(--muted); }
+
+.scroll { overflow-x: auto; padding: 2px 2px 6px; }
+#map { display: block; min-width: 720px; width: 100%; height: auto; }
+#map text { fill: var(--muted); font-size: 10px; }
+#map rect { outline: none; }
+#map rect:hover, #map rect:focus { stroke: var(--ink); stroke-width: 1.5; }
+.key { display: flex; align-items: center; gap: 4px; justify-content: flex-end; color: var(--muted); font-size: 12px; margin-top: 8px; }
+.key i { width: 12px; height: 12px; border-radius: 3px; }
+.key span:first-child { margin-right: 4px; } .key span:last-child { margin-left: 4px; }
+details { margin-top: 8px; font-size: 14px; }
+summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: var(--muted); font-size: 12px; font-weight: 500; padding: 0 12px 8px 0; }
+td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+td.when, th.when { text-align: right; padding-right: 0; white-space: nowrap; color: var(--muted); }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; margin-left: 8px; font-weight: 400; white-space: nowrap; }
+.bar { display: flex; align-items: center; gap: 8px; min-width: 120px; font-variant-numeric: tabular-nums; }
+.bar i { height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; }
+
+.cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+#feed { list-style: none; margin: 0; padding: 0; }
+#feed li { padding: 10px 0; border-top: 1px solid var(--line); }
+#feed li:first-child { border: 0; padding-top: 0; }
+#feed a { display: block; overflow-wrap: anywhere; }
+#feed small { color: var(--muted); font-size: 13px; }
+#langbar { display: flex; gap: 2px; height: 28px; margin-bottom: 14px; }
+#langbar div { border-radius: 4px; min-width: 3px; }
+#langs { list-style: none; margin: 0; padding: 0; }
+#langs li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+#langs i { width: 10px; height: 10px; border-radius: 3px; }
+#langs span { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); margin: 0; }
+footer { color: var(--muted); font-size: 13px; }
+
+#tip { position: fixed; pointer-events: none; background: #05070a; border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-size: 13px; z-index: 5; white-space: nowrap; }
+#tip span { color: var(--muted); }
+
+dialog { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: min(480px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog h2 { font-size: 18px; }
+dialog label { display: block; font-weight: 600; margin: 16px 0 4px; }
+dialog p, dialog ol { color: var(--muted); font-size: 14px; margin: 6px 0; padding-left: 0; }
+dialog ol { padding-left: 20px; }
+dialog a { color: var(--link); }
+input { width: 100%; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.row { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.row .gap { flex: 1; }
+
+@media (max-width: 720px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .lang { display: none; }
+  .bar { min-width: 0; } .bar i { max-width: 40px; }
+  .tag { margin: 0 6px 0 0; } .name { display: block; }
+  .who { min-width: 0; } #avatar { width: 40px; height: 40px; } header { gap: 8px; } header button { padding: 7px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img id="avatar" alt="" hidden>
+    <div class="who"><h1><a id="who" target="_blank" rel="noopener">GitHub tracker</a></h1><div id="status" role="status">Loading…</div></div>
+    <button id="refresh">Refresh</button>
+    <button id="open">Settings</button>
+  </header>
+
+  <div class="notice bad" id="error" role="alert" hidden><p></p></div>
+  <div class="notice" id="publicOnly" hidden>
+    <p>Only public repos are showing. Connect your account to count private ones too.</p>
+    <button class="primary" id="connect">Connect private repos</button>
+  </div>
+
+  <main id="main" hidden>
+    <section>
+      <dl class="stats" id="stats"></dl>
+      <h2>Commits in the past year</h2>
+      <div class="scroll" id="mapBox"></div>
+      <div class="key"><span>Fewer</span><i style="background:var(--l0)"></i><i style="background:var(--l1)"></i><i style="background:var(--l2)"></i><i style="background:var(--l3)"></i><i style="background:var(--l4)"></i><span>More</span></div>
+      <details><summary>Show active days as a table</summary><table id="days"></table></details>
+    </section>
+    <section><h2>Repos</h2><table id="repos"></table></section>
+    <div class="cols">
+      <section><h2>Latest commits</h2><ul id="feed"></ul></section>
+      <section><h2>Languages</h2><div id="langbar" aria-hidden="true"></div><ul id="langs"></ul></section>
+    </div>
+  </main>
+  <footer id="foot"></footer>
+</div>
+<div id="tip" hidden></div>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <form method="dialog" id="form">
+    <h2 id="setTitle">Settings</h2>
+    <label for="user">GitHub username</label>
+    <input id="user" autocomplete="off" spellcheck="false">
+    <label for="token">Access token, for private repos</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token on GitHub</a>.</li>
+      <li>Under Repository access, pick <b>All repositories</b>.</li>
+      <li>Under Permissions, add <b>Contents</b> and keep it <b>Read-only</b>.</li>
+      <li>Generate it, then paste it above.</li>
+    </ol>
+    <p>The token is saved in this browser and only ever sent to GitHub. Don't connect it on a shared computer.</p>
+    <div class="row">
+      <button type="button" id="forget">Remove token</button><span class="gap"></span>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+// ---- Change this if your username changes (Settings works too) ----
+const DEFAULT_USER = "luticrous";
+const API = "https://api.github.com";
+const KEY = "github-tracker";
+const REPOS_WITHOUT_TOKEN = 20;   // GitHub allows 60 requests an hour without a token
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(KEY + ":" + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
+  del(k) { try { localStorage.removeItem(KEY + ":" + k); } catch { } }
+};
+let settings = Object.assign({ user: DEFAULT_USER, token: "" }, store.get("settings"));
+let data = store.get("data");     // last good result, shown instantly on open
+let run = 0, busy = false;
+
+// ---------- dates (always the viewer's local days) ----------
+const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const today = () => addDays(new Date(), 0);
+const gridStart = () => { const t = today(); return addDays(t, -t.getDay() - 52 * 7); };
+const longDate = d => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+function ago(iso) {
+  const then = new Date(iso), days = Math.round((today() - addDays(then, 0)) / 864e5);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return days + " days ago";
+  return then.toLocaleDateString(undefined, { month: "short", day: "numeric", year: then.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+const plural = (n, w) => n.toLocaleString() + " " + w + (n === 1 ? "" : "s");
+
+// ---------- GitHub ----------
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+async function api(path, cfg) {
+  const headers = { Accept: "application/vnd.github+json" };
+  if (cfg.token) headers.Authorization = "Bearer " + cfg.token;
+  let r;
+  try { r = await fetch(API + path, { headers, cache: "no-cache" }); }
+  catch { throw new ApiError("Couldn't reach GitHub. Check your internet connection.", 0); }
+  if (r.ok) return r.json();
+  if (r.status === 401) throw new ApiError("GitHub rejected your token. It may have expired, so make a new one in Settings.", 401);
+  if (r.status === 429 || (r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after")))) {
+    const reset = +r.headers.get("x-ratelimit-reset"), at = reset ? new Date(reset * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    throw new ApiError("GitHub's request limit is used up. Try again " + (at ? "after " + at : "in a few minutes") + "." + (cfg.token ? "" : " Connecting a token raises the limit."), 429);
+  }
+  throw new ApiError("GitHub answered with an error (" + r.status + ").", r.status);
+}
+async function pages(path, cfg, max) {
+  const out = [];
+  for (let p = 1; p <= max; p++) {
+    const part = await api(path + "&per_page=100&page=" + p, cfg);
+    out.push(...part);
+    if (part.length < 100) break;
+  }
+  return out;
+}
+async function load(cfg) {
+  let me;
+  try { me = await api(cfg.token ? "/user" : "/users/" + encodeURIComponent(cfg.user), cfg); }
+  catch (e) { throw e.status === 404 ? new ApiError("There's no GitHub user called “" + cfg.user + "”. Check the name in Settings.", 404) : e; }
+  let list = await pages(cfg.token ? "/user/repos?affiliation=owner,collaborator,organization_member&sort=pushed" : "/users/" + encodeURIComponent(me.login) + "/repos?sort=pushed", cfg, 5);
+  const total = list.length;
+  if (!cfg.token) list = list.slice(0, REPOS_WITHOUT_TOKEN);
+
+  const since = gridStart(), old = data && data.login === me.login ? data.repos : [];
+  const repos = new Array(list.length), skipped = [];
+  let next = 0;
+  async function worker() {
+    while (next < list.length) {
+      const i = next++, r = list[i];
+      const base = { id: r.id, name: r.full_name.startsWith(me.login + "/") ? r.name : r.full_name, private: r.private, fork: r.fork, language: r.language, pushed: r.pushed_at, stars: r.stargazers_count, mine: r.owner.login === me.login };
+      const seen = old.find(o => o.id === r.id && o.pushed === r.pushed_at);
+      if (seen) { repos[i] = { ...base, langs: seen.langs, commits: seen.commits }; continue; }  // nothing new was pushed
+      const path = "/repos/" + r.full_name;
+      try {
+        const langs = await api(path + "/languages", cfg);
+        const raw = new Date(r.pushed_at) < since ? [] : await pages(path + "/commits?author=" + encodeURIComponent(me.login) + "&since=" + since.toISOString(), cfg, 10)
+          .catch(e => { if (e.status === 409) return []; throw e; });   // 409 = repo has no commits yet
+        repos[i] = { ...base, langs, commits: raw.map(c => ({ sha: c.sha, at: c.commit.author.date, msg: c.commit.message.split("\n")[0].slice(0, 160) })) };
+      } catch (e) {
+        if (![403, 404, 451].includes(e.status)) throw e;
+        skipped.push(base.name);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 5 }, worker));
+  return { login: me.login, name: me.name || me.login, avatar: me.avatar_url, withToken: !!cfg.token, at: Date.now(), total, shown: list.length, skipped, repos: repos.filter(Boolean) };
+}
+
+// ---------- drawing ----------
+function el(tag, props, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+}
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; }
+const link = (path, text, cls) => el("a", { href: "https://github.com/" + path, target: "_blank", rel: "noopener", className: cls || "", textContent: text });
+const fullName = r => r.name.includes("/") ? r.name : data.login + "/" + r.name;
+
+function draw() {
+  if (!data) return;
+  const start = gridStart(), end = today(), seen = new Set(), commits = [];
+  for (const r of data.repos) for (const c of r.commits) {
+    const d = new Date(c.at);
+    if (seen.has(c.sha) || d < start) continue;     // forks can share commits, so count each once
+    seen.add(c.sha); commits.push({ ...c, repo: r, day: dayKey(d) });
+  }
+  commits.sort((a, b) => new Date(b.at) - new Date(a.at));
+  const perDay = new Map(), perRepo = new Map();
+  for (const c of commits) { perDay.set(c.day, (perDay.get(c.day) || 0) + 1); perRepo.set(c.repo.id, (perRepo.get(c.repo.id) || 0) + 1); }
+
+  // header
+  $("who").textContent = data.name; $("who").href = "https://github.com/" + data.login;
+  $("avatar").src = data.avatar; $("avatar").hidden = false;
+  document.title = data.login + " · GitHub tracker";
+  $("publicOnly").hidden = data.withToken;
+  $("main").hidden = false;
+
+  // streaks: today still counts as alive until it ends
+  let longest = 0, streak = 0;
+  for (let d = start; d <= end; d = addDays(d, 1)) { streak = perDay.has(dayKey(d)) ? streak + 1 : 0; longest = Math.max(longest, streak); }
+  let current = 0;
+  for (let d = perDay.has(dayKey(end)) ? end : addDays(end, -1); perDay.has(dayKey(d)); d = addDays(d, -1)) current++;
+  const stat = (label, n, unit) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, n, unit ? el("small", { textContent: " " + unit }) : ""));
+  $("stats").replaceChildren(
+    stat("Commits", commits.length.toLocaleString()),
+    stat("Active days", perDay.size.toLocaleString()),
+    stat("Current streak", String(current), current === 1 ? "day" : "days"),
+    stat("Longest streak", String(longest), longest === 1 ? "day" : "days"));
+
+  drawMap(start, end, perDay);
+  $("days").replaceChildren(el("tr", {}, el("th", { textContent: "Day" }), el("th", { textContent: "Commits", className: "when" })),
+    ...[...perDay].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([k, n]) => el("tr", {}, el("td", { textContent: longDate(new Date(k + "T00:00")) }), el("td", { textContent: n, className: "when" }))));
+
+  // repos
+  const top = Math.max(1, ...perRepo.values());
+  const rows = data.repos.filter(r => r.mine || perRepo.has(r.id)).sort((a, b) => (b.pushed || "") < (a.pushed || "") ? -1 : 1);
+  $("repos").replaceChildren(
+    el("tr", {}, el("th", { textContent: "Name" }), el("th", { textContent: "Language", className: "lang" }), el("th", { textContent: "Commits" }), el("th", { textContent: "Last push", className: "when" })),
+    ...rows.map(r => {
+      const n = perRepo.get(r.id) || 0, bar = el("div", { className: "bar" });
+      if (n) { const i = el("i"); i.style.width = Math.max(4, 90 * n / top) + "px"; bar.append(i); }
+      bar.append(String(n));
+      const name = el("td", {}, link(fullName(r), r.name, "name"));
+      for (const t of [r.private && "Private", r.fork && "Fork", r.stars && plural(r.stars, "star")]) if (t) name.append(el("span", { className: "tag", textContent: t }));
+      return el("tr", {}, name, el("td", { textContent: r.language || "", className: "lang" }), el("td", {}, bar), el("td", { textContent: r.pushed ? ago(r.pushed) : "never", className: "when" }));
+    }));
+
+  // latest commits
+  $("feed").replaceChildren(...(commits.length ? commits.slice(0, 8).map(c => el("li", {}, link(fullName(c.repo) + "/commit/" + c.sha, c.msg || "(no message)"), el("small", { textContent: c.repo.name + ", " + ago(c.at) }))) : [el("li", { className: "empty", textContent: "No commits in the past year." })]));
+
+  // languages, from your own non-fork repos
+  const bytes = {};
+  for (const r of data.repos) if (r.mine && !r.fork) for (const k in r.langs) bytes[k] = (bytes[k] || 0) + r.langs[k];
+  let langs = Object.entries(bytes).sort((a, b) => b[1] - a[1]);
+  if (langs.length > 5) langs = [...langs.slice(0, 5), ["Other", langs.slice(5).reduce((s, l) => s + l[1], 0)]];
+  const sum = langs.reduce((s, l) => s + l[1], 0);
+  const pct = n => { const p = 100 * n / sum; return p < 1 ? "<1%" : Math.round(p) + "%"; };
+  $("langbar").hidden = !sum;
+  $("langbar").replaceChildren(...langs.map(([k, n], i) => {
+    const d = el("div"); d.style.cssText = "flex:" + n / sum + " 1 0;background:var(--" + (i < 5 ? "s" + (i + 1) : "other") + ")";
+    tip(d, pct(n), k); return d;
+  }));
+  $("langs").replaceChildren(...(sum ? langs.map(([k, n], i) => {
+    const dot = el("i"); dot.style.background = "var(--" + (i < 5 ? "s" + (i + 1) : "other") + ")";
+    return el("li", {}, dot, k, el("span", { textContent: pct(n) }));
+  }) : [el("li", { className: "empty", textContent: "No code found yet." })]));
+
+  const notes = ["Counts commits linked to your GitHub account on each repo's main branch."];
+  if (data.shown < data.total) notes.push("Showing your " + data.shown + " most recently updated repos of " + data.total + ".");
+  if (data.skipped.length) notes.push("Couldn't read: " + data.skipped.join(", ") + ". Check that your token has Contents set to Read-only.");
+  $("foot").textContent = notes.join(" ");
+}
+
+function drawMap(start, end, perDay) {
+  const S = 14, C = 11.5, L = 30, T = 16, box = svg("svg", { id: "map", viewBox: "0 0 " + (L + 53 * S) + " " + (T + 7 * S), role: "group", "aria-label": "Commits per day. Use the arrow keys to move between days." });
+  const max = Math.max(0, ...perDay.values()), step = Math.max(1, max / 4);
+  [["Mon", 1], ["Wed", 3], ["Fri", 5]].forEach(([t, r]) => { const n = svg("text", { x: 0, y: T + r * S + 9.5 }); n.textContent = t; box.append(n); });
+  const cells = [];
+  let month = -1, lastLabel = -9;
+  for (let i = 0, d = start; d <= end; i++, d = addDays(d, 1)) {
+    const w = Math.floor(i / 7), n = perDay.get(dayKey(d)) || 0;
+    if (i % 7 === 0 && d.getMonth() !== month) {
+      month = d.getMonth();
+      if (w - lastLabel > 2 && w < 52) { const t = svg("text", { x: L + w * S, y: 10 }); t.textContent = d.toLocaleDateString(undefined, { month: "short" }); box.append(t); lastLabel = w; }
+    }
+    const label = n ? plural(n, "commit") : "No commits", c = svg("rect", { x: L + w * S, y: T + (i % 7) * S, width: C, height: C, rx: 2.5, tabindex: -1, role: "img", "aria-label": label + ", " + longDate(d) });
+    c.style.fill = "var(--l" + (n ? Math.min(4, Math.ceil(n / step)) : 0) + ")";
+    tip(c, label, longDate(d));
+    const at = i;
+    c.addEventListener("keydown", e => {
+      const move = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key], to = move && cells[at + move];
+      if (!move) return;
+      e.preventDefault();
+      if (to) { c.setAttribute("tabindex", -1); to.setAttribute("tabindex", 0); to.focus(); }
+    });
+    cells.push(c); box.append(c);
+  }
+  cells[cells.length - 1].setAttribute("tabindex", 0);
+  const old = $("mapBox"), first = !old.firstChild, left = old.scrollLeft;
+  old.replaceChildren(box);
+  old.scrollLeft = first ? old.scrollWidth : left;   // on phones, start at the newest week
+}
+
+function tip(node, strong, rest) {
+  const show = () => {
+    const t = $("tip"), b = node.getBoundingClientRect();
+    t.replaceChildren(el("b", { textContent: strong }), el("span", { textContent: "  " + rest }));
+    t.hidden = false;
+    t.style.left = Math.max(6, Math.min(innerWidth - t.offsetWidth - 6, b.left + b.width / 2 - t.offsetWidth / 2)) + "px";
+    t.style.top = (b.top > 44 ? b.top - t.offsetHeight - 6 : b.bottom + 6) + "px";
+  };
+  const hide = () => { $("tip").hidden = true; };
+  node.addEventListener("pointerenter", show); node.addEventListener("pointerleave", hide);
+  node.addEventListener("focus", show); node.addEventListener("blur", hide);
+}
+
+// ---------- refresh ----------
+function setStatus() {
+  if (busy) $("status").textContent = "Checking GitHub…";
+  else if (data) { const d = new Date(data.at); $("status").textContent = "Updated " + (dayKey(d) === dayKey(new Date()) ? "" : ago(d) + " ") + "at " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  else $("status").textContent = "Nothing loaded yet";
+}
+async function refresh() {
+  const mine = ++run;            // a newer refresh (new settings) wins over an older one
+  busy = true; $("refresh").disabled = true; setStatus();
+  try {
+    const fresh = await load({ ...settings });
+    if (mine !== run) return;
+    data = fresh; store.set("data", data);
+    $("error").hidden = true;
+    draw();
+  } catch (e) {
+    if (mine !== run) return;
+    if (!(e instanceof ApiError)) console.error(e);
+    $("error").firstElementChild.textContent = (e instanceof ApiError ? e.message : "Something went wrong while loading.") + (data ? " Showing the last saved numbers." : "");
+    $("error").hidden = false;
+  }
+  busy = false; $("refresh").disabled = false; setStatus();
+}
+function save(next) {
+  if (next.user.toLowerCase() !== settings.user.toLowerCase() || next.token !== settings.token) {
+    data = null; store.del("data"); $("main").hidden = true; $("publicOnly").hidden = true; $("foot").textContent = "";
+    $("avatar").hidden = true; $("who").textContent = "GitHub tracker"; $("who").removeAttribute("href");
+  }
+  settings = next; store.set("settings", settings); refresh();
+}
+function openSettings() {
+  $("user").value = settings.user; $("token").value = settings.token; $("forget").hidden = !settings.token;
+  $("user").disabled = !!settings.token;   // with a token, GitHub says who you are
+  $("settings").showModal();
+}
+$("refresh").onclick = refresh;
+$("open").onclick = openSettings;
+$("connect").onclick = () => { openSettings(); $("token").focus(); };
+$("cancel").onclick = () => $("settings").close();
+$("forget").onclick = () => { $("settings").close(); save({ user: settings.user, token: "" }); };
+$("form").addEventListener("submit", () => save({ user: $("user").value.trim().replace(/^@/, "") || DEFAULT_USER, token: $("token").value.trim() }));
+
+// Keep an open tab up to date. Repos with no new pushes are not downloaded again.
+const every = () => (settings.token ? 5 : 15) * 60e3;
+const stale = () => !busy && !document.hidden && (!data || Date.now() - data.at > every());
+let lastTry = Date.now();
+function maybe() { if (stale() && Date.now() - lastTry > 60e3) { lastTry = Date.now(); refresh(); } }
+setInterval(maybe, 60e3);
+document.addEventListener("visibilitychange", maybe);
+
+draw(); refresh();
+</script>
+</body>
+</html>
